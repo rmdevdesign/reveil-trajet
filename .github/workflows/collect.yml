@@ -4,3 +4,4 @@ on:
   schedule:
     # Heure UTC : 19h = 20h Paris l'hiver, 21h l'été. Dimanche à jeudi, pour le lendemain.
     - cron: "0 19 * * 0-4"
+  workflow_dispatch: {}       # bouton "Run workflow" (aussi depuis l'appli GitHub)
