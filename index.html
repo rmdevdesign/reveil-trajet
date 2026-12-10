@@ -54,9 +54,7 @@
   tr.sel td{color:var(--go);font-weight:600}
   tr.out td{color:#55657a}
   .foot{color:var(--mut);font-size:12px;margin-top:14px;text-align:center}
-  .foot a,.btn{color:var(--acc)}
-  .btn{display:block;text-align:center;border:1px solid var(--acc);border-radius:12px;padding:11px;
-    text-decoration:none;margin-top:12px;font-weight:600}
+  .foot a{color:var(--acc)}
   .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#3a2a10;color:var(--wake);margin-left:6px}
   details summary{cursor:pointer;color:var(--mut);font-size:14px}
 </style>
@@ -121,7 +119,6 @@
       <table style="margin-top:8px"><thead><tr><th>Départ</th><th>Trajet</th><th>Arrivée</th></tr></thead>
         <tbody id="slots"></tbody></table>
     </details>
-    <a class="btn" id="wazeBtn" href="#" target="_blank" rel="noopener">Vérifier dans Waze</a>
   </section>
 
   <p class="foot" id="foot"></p>
@@ -240,8 +237,6 @@ async function load(){
   const gen = new Date(DATA.generated_at);
   $('foot').innerHTML = (DATA.source === 'demo' ? '<span class="badge">DONNÉES DE DÉMONSTRATION</span><br>' : '')
     + (DATA.source === 'demo' ? 'Exemple fictif généré le ' : 'Prévisions ' + (DATA.source === 'tomtom' ? 'TomTom' : 'Waze') + ' du ') + gen.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  if (DATA.destination && DATA.destination.lat)
-    $('wazeBtn').href = 'https://www.waze.com/ul?ll=' + DATA.destination.lat + ',' + DATA.destination.lon + '&navigate=yes';
   render();
 }
 
