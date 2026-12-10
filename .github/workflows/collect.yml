@@ -5,3 +5,31 @@ on:
     # Heure UTC : 19h = 20h Paris l'hiver, 21h l'été. Dimanche à jeudi, pour le lendemain.
     - cron: "0 19 * * 0-4"
   workflow_dispatch: {}       # bouton "Run workflow" (aussi depuis l'appli GitHub)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Interroger TomTom
+        env:
+          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
+        run: python scripts/collect.py
+      - name: Enregistrer les données
+        run: |
+          git config user.name "trafic-bot"
+          git config user.email "trafic-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Prévisions trafic $(TZ=Europe/Paris date '+%Y-%m-%d %H:%M')"
+          git push
