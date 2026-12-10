@@ -1,35 +1,6 @@
-name: Prévisions Waze
+name: Prévisions trafic
 
 on:
   schedule:
-    # Heures UTC (Paris = UTC+1 l'hiver, UTC+2 l'été)
-    - cron: "15 4 * * 1-5"    # ~5h15 Paris : mise à jour du matin même
-    - cron: "40 12 * * *"     # ~13h40 Paris
-    - cron: "10 19 * * 0-4"   # ~20h10 Paris : prévision pour demain soir
-  workflow_dispatch: {}       # bouton "Run workflow" (aussi depuis l'appli GitHub)
-
-permissions:
-  contents: write
-
-concurrency:
-  group: collect
-  cancel-in-progress: false
-
-jobs:
-  collect:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Interroger Waze
-        run: python scripts/collect.py
-      - name: Enregistrer les données
-        run: |
-          git config user.name "waze-bot"
-          git config user.email "waze-bot@users.noreply.github.com"
-          git add data/
-          git diff --cached --quiet || git commit -m "Prévisions Waze $(TZ=Europe/Paris date '+%Y-%m-%d %H:%M')"
-          git push
+    # Heure UTC : 19h = 20h Paris l'hiver, 21h l'été. Dimanche à jeudi, pour le lendemain.
+    - cron: "0 19 * * 0-4"

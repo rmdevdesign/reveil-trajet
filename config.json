@@ -7,6 +7,6 @@
   "step_minutes": 10,
   "days_ahead": 5,
   "workdays": [0, 1, 2, 3, 4],
-  "pause_seconds": 1.5,
+  "pause_seconds": 0.3,
   "history_keep": 30
 }

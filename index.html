@@ -170,7 +170,7 @@ function render(){
   const p = plan(day.slots, state.arr, state.margin);
   if (p.tooEarly){
     $('dep').textContent = '< ' + day.slots[0].dep; $('wake').textContent = fmt(toMin(day.slots[0].dep) - state.prep);
-    $('summary').innerHTML = '<span class="warn">Même en partant au premier créneau ('+day.slots[0].dep+'), Waze prévoit une arrivée après '+fmt(state.arr - state.margin)+'.</span>';
+    $('summary').innerHTML = '<span class="warn">Même en partant au premier créneau ('+day.slots[0].dep+'), le trafic prévu donne une arrivée après '+fmt(state.arr - state.margin)+'.</span>';
   } else {
     $('dep').textContent = fmt(p.dep);
     $('wake').textContent = fmt(p.dep - state.prep);
@@ -239,7 +239,7 @@ async function load(){
   buildDays();
   const gen = new Date(DATA.generated_at);
   $('foot').innerHTML = (DATA.source === 'demo' ? '<span class="badge">DONNÉES DE DÉMONSTRATION</span><br>' : '')
-    + (DATA.source === 'demo' ? 'Exemple fictif généré le ' : 'Prévisions Waze du ') + gen.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    + (DATA.source === 'demo' ? 'Exemple fictif généré le ' : 'Prévisions ' + (DATA.source === 'tomtom' ? 'TomTom' : 'Waze') + ' du ') + gen.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   if (DATA.destination && DATA.destination.lat)
     $('wazeBtn').href = 'https://www.waze.com/ul?ll=' + DATA.destination.lat + ',' + DATA.destination.lon + '&navigate=yes';
   render();

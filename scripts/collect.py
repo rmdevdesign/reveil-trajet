@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """
-Collecte des prévisions Waze (sans péage) pour le trajet domicile -> travail.
+Collecte des prévisions TomTom (sans péage) pour le trajet domicile -> travail.
 
-Pour chacun des prochains jours ouvrés, interroge Waze pour une série d'heures
+Pour chacun des prochains jours ouvrés, interroge TomTom pour une série d'heures
 de départ (ex. 06:00 a 08:50 toutes les 10 min) et enregistre la durée prévue.
 Résultat écrit dans data/predictions.json, historique cumulé dans data/history.json.
 
 Lancé automatiquement par GitHub Actions (voir .github/workflows/collect.yml).
 """
 import json
-import math
 import os
 import sys
 import time
@@ -24,12 +23,9 @@ TZ = ZoneInfo(CONFIG.get("timezone", "Europe/Paris"))
 DATA_DIR = os.path.join(ROOT, "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
-WAZE_URLS = [
-    "https://www.waze.com/row-RoutingManager/routingRequest",
-    "https://www.waze.com/RoutingManager/routingRequest",
-]
+UA = "reveil-trajet/1.0"
+TOMTOM_URL = "https://api.tomtom.com/routing/1/calculateRoute/{o}:{d}/json"
+TOMTOM_KEY = os.environ.get("TOMTOM_KEY", "").strip()
 
 
 def http_json(url, headers=None, timeout=30):
@@ -49,52 +45,29 @@ def geocode(place):
     return lat, lon
 
 
-def waze_duration(orig, dest, minutes_from_now, avoid_tolls=True):
-    """Durée (minutes) de l'itinéraire le plus rapide proposé par Waze."""
-    options = ["AVOID_TRAILS:t"]
-    if avoid_tolls:
-        options.append("AVOID_TOLL_ROADS:t")
+def tomtom_duration(orig, dest, depart_at, avoid_tolls=True):
+    """Durée (minutes) prévue par TomTom pour un départ à depart_at (trafic historique + temps réel)."""
     params = {
-        "from": f"x:{orig[1]} y:{orig[0]}",
-        "to": f"x:{dest[1]} y:{dest[0]}",
-        "at": str(int(minutes_from_now)),
-        "returnJSON": "true",
-        "returnGeometries": "false",
-        "returnInstructions": "false",
-        "timeout": "60000",
-        "nPaths": "3",
-        "options": ",".join(options),
+        "key": TOMTOM_KEY,
+        "departAt": depart_at.isoformat(timespec="seconds"),
+        "traffic": "true",
+        "travelMode": "car",
+        "routeType": "fastest",
     }
-    headers = {"User-Agent": UA, "Referer": "https://www.waze.com/",
-               "Accept": "application/json"}
+    if avoid_tolls:
+        params["avoid"] = "tollRoads"
+    url = TOMTOM_URL.format(o=f"{orig[0]},{orig[1]}", d=f"{dest[0]},{dest[1]}")
+    url += "?" + urllib.parse.urlencode(params)
     last_err = None
-    for base in WAZE_URLS:
-        url = base + "?" + urllib.parse.urlencode(params)
-        for attempt in range(3):
-            try:
-                data = http_json(url, headers)
-                if "error" in data:
-                    raise RuntimeError(data["error"])
-                routes = data.get("alternatives") or [data]
-                best = None
-                for alt in routes:
-                    resp = alt.get("response", alt)
-                    res = resp.get("results", [])
-                    if isinstance(res, dict):
-                        res = [res]
-                    secs = sum(s.get("crossTime", 0) for s in res)
-                    toll = bool(resp.get("isToll")) or any(s.get("isToll") for s in res)
-                    if avoid_tolls and toll:
-                        continue
-                    if secs and (best is None or secs < best[0]):
-                        best = (secs, resp.get("routeName", ""))
-                if best:
-                    return round(best[0] / 60, 1), best[1]
-                raise RuntimeError("aucun itinéraire sans péage")
-            except Exception as e:  # noqa: BLE001
-                last_err = e
-                time.sleep(2 + attempt * 3)
-    raise RuntimeError(f"Waze indisponible: {last_err}")
+    for attempt in range(3):
+        try:
+            data = http_json(url)
+            summary = data["routes"][0]["summary"]
+            return round(summary["travelTimeInSeconds"] / 60, 1), ""
+        except Exception as e:  # noqa: BLE001
+            last_err = e
+            time.sleep(2 + attempt * 3)
+    raise RuntimeError(f"TomTom indisponible: {last_err}")
 
 
 def slots():
@@ -121,6 +94,8 @@ def target_days(now):
 
 
 def main():
+    if not TOMTOM_KEY:
+        sys.exit("Clé TomTom manquante : définir la variable d'environnement TOMTOM_KEY.")
     now = datetime.now(TZ)
     orig = geocode(CONFIG["origin"])
     dest = geocode(CONFIG["destination"])
@@ -129,7 +104,7 @@ def main():
         "origin": {**CONFIG["origin"], "lat": orig[0], "lon": orig[1]},
         "destination": {**CONFIG["destination"], "lat": dest[0], "lon": dest[1]},
         "avoid_tolls": True,
-        "source": "waze",
+        "source": "tomtom",
         "days": [],
     }
     errors = 0
@@ -138,11 +113,10 @@ def main():
         for hhmm in slots():
             dep = datetime.combine(day, datetime.min.time(), TZ).replace(
                 hour=int(hhmm[:2]), minute=int(hhmm[3:]))
-            delta = math.ceil((dep - now).total_seconds() / 60)
-            if delta < 0:
+            if dep <= now:
                 continue
             try:
-                dur, route = waze_duration(orig, dest, delta)
+                dur, route = tomtom_duration(orig, dest, dep)
                 entries.append({"dep": hhmm, "min": dur, "route": route})
                 print(f"{day} {hhmm}: {dur} min ({route})")
             except Exception as e:  # noqa: BLE001
