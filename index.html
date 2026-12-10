@@ -236,7 +236,7 @@ async function load(){
   buildDays();
   const gen = new Date(DATA.generated_at);
   $('foot').innerHTML = (DATA.source === 'demo' ? '<span class="badge">DONNÉES DE DÉMONSTRATION</span><br>' : '')
-    + (DATA.source === 'demo' ? 'Exemple fictif généré le ' : 'Prévisions ' + (DATA.source === 'tomtom' ? 'TomTom' : 'Waze') + ' du ') + gen.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    + (DATA.source === 'demo' ? 'Exemple fictif généré le ' : 'Prévisions ' + ({google:'Google', tomtom:'TomTom'}[DATA.source] || DATA.source) + ' du ') + gen.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   render();
 }
 

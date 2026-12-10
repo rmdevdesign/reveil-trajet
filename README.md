@@ -5,7 +5,7 @@ l'heure de départ et l'heure de réveil (départ moins 40 min), à partir des p
 
 ## Fonctionnement
 
-- `scripts/collect.py` interroge l'API Routing de TomTom (option "éviter les péages") pour chaque départ
+- `scripts/collect.py` interroge l'API Routes de Google (ou TomTom en secours) (option "éviter les péages") pour chaque départ
   de 06:00 à 08:50, toutes les 10 min, sur les 5 prochains jours ouvrés.
   TomTom combine l'historique du trafic propre à chaque jour et chaque heure avec le trafic en temps réel.
 - Le robot GitHub (`.github/workflows/collect.yml`) le lance une fois par jour, vers 20h (dimanche à jeudi),
@@ -23,6 +23,13 @@ l'heure de départ et l'heure de réveil (départ moins 40 min), à partir des p
    (remplace les données de démonstration).
 
 En local : `TOMTOM_KEY=xxx python3 scripts/collect.py`.
+
+## Clé Google (prioritaire si présente)
+
+Si le secret `GOOGLE_MAPS_KEY` existe, la collecte utilise Google Routes (mode trafic) au lieu de TomTom.
+Créer un projet sur https://console.cloud.google.com, activer "Routes API", créer une clé API
+restreinte à cette API, et limiter le quota (APIs & Services > Routes API > Quotas) à environ 200 requêtes/jour
+pour ne jamais dépasser l'offre gratuite. Supprimer le secret pour revenir à TomTom.
 
 ## Réglages
 

@@ -22,8 +22,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Interroger TomTom
+      - name: Interroger Google / TomTom
         env:
+          GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
           TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
         run: python scripts/collect.py
       - name: Enregistrer les données
