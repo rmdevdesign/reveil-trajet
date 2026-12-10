@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Réveil trajet">
+<title>Réveil trajet · Antony vers Suresnes</title>
+<style>
+  :root{
+    --bg:#0f1720; --card:#17212c; --line:#263343; --txt:#e8eef4; --mut:#8a9aab;
+    --acc:#33ccff; --wake:#ffcc4d; --go:#5be38a; --warn:#ff7a6b;
+    --r:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  main{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+  header h1{font-size:19px;margin:0}
+  header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px}
+  .label{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+  .days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .days::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--txt);
+    border-radius:999px;padding:8px 13px;font-size:14px;cursor:pointer}
+  .chip small{display:block;color:var(--mut);font-size:11px}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#04202b}
+  .chip.on small{color:#04202b}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .arr{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+  .quick{display:flex;gap:6px;margin-top:6px}
+  .quick button{flex:1;border:1px solid var(--line);background:transparent;color:var(--txt);border-radius:10px;padding:8px 0;font-size:14px}
+  .quick button.on{border-color:var(--acc);color:var(--acc)}
+  .big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .tile{border-radius:var(--r);padding:14px;border:1px solid var(--line);background:var(--card)}
+  .tile .v{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+  .tile .k{font-size:13px;color:var(--mut)}
+  .tile.wake .v{color:var(--wake)} .tile.go .v{color:var(--go)}
+  .detail{color:var(--mut);font-size:14px;margin-top:10px}
+  .detail b{color:var(--txt)}
+  .warn{color:var(--warn)}
+  .settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .settings label{font-size:13px;color:var(--mut)}
+  .settings input{width:100%;margin-top:4px;background:#0c131b;border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:9px;font-size:16px}
+  svg{width:100%;height:auto;display:block}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--mut);font-weight:500;font-size:12px}
+  tr.sel td{color:var(--go);font-weight:600}
+  tr.out td{color:#55657a}
+  .foot{color:var(--mut);font-size:12px;margin-top:14px;text-align:center}
+  .foot a,.btn{color:var(--acc)}
+  .btn{display:block;text-align:center;border:1px solid var(--acc);border-radius:12px;padding:11px;
+    text-decoration:none;margin-top:12px;font-weight:600}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#3a2a10;color:var(--wake);margin-left:6px}
+  details summary{cursor:pointer;color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Réveil trajet</h1>
+    <p id="route">4 av. de la Marne, Antony vers 23 rue de la République, Suresnes · sans péage</p>
+  </header>
+
+  <section class="card">
+    <div class="label">Jour</div>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <div class="label" style="margin:0">Arrivée souhaitée</div>
+        <div class="arr" id="arrOut">08:30</div>
+      </div>
+      <div style="text-align:right;color:var(--mut);font-size:13px">entre 07:30<br>et 09:00</div>
+    </div>
+    <input type="range" id="arr" min="450" max="540" step="5" value="510" aria-label="Heure d'arrivée souhaitée">
+    <div class="quick" id="quick">
+      <button data-v="450">7:30</button><button data-v="480">8:00</button>
+      <button data-v="510">8:30</button><button data-v="540">9:00</button>
+    </div>
+  </section>
+
+  <div class="big">
+    <div class="tile wake"><div class="k">Réveil</div><div class="v" id="wake">--:--</div></div>
+    <div class="tile go"><div class="k">Départ</div><div class="v" id="dep">--:--</div></div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <div id="summary" class="detail" style="margin:0">Chargement des prévisions…</div>
+    <div id="best" class="detail"></div>
+  </div>
+
+  <section class="card">
+    <div class="label">Durée prévue selon l'heure de départ</div>
+    <svg id="chart" viewBox="0 0 340 170" role="img" aria-label="Courbe de durée du trajet"></svg>
+  </section>
+
+  <section class="card">
+    <div class="label">Toute la semaine, pour cette arrivée</div>
+    <table class="week"><thead><tr><th>Jour</th><th>Réveil</th><th>Départ</th><th>Trajet</th></tr></thead>
+      <tbody id="week"></tbody></table>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Réglages</summary>
+      <div class="settings" style="margin-top:10px">
+        <label>Préparation avant départ (min)<input type="number" id="prep" min="0" max="180" value="40" inputmode="numeric"></label>
+        <label>Marge de sécurité (min)<input type="number" id="margin" min="0" max="60" value="5" inputmode="numeric"></label>
+      </div>
+    </details>
+    <details style="margin-top:10px">
+      <summary>Détail des créneaux</summary>
+      <table style="margin-top:8px"><thead><tr><th>Départ</th><th>Trajet</th><th>Arrivée</th></tr></thead>
+        <tbody id="slots"></tbody></table>
+    </details>
+    <a class="btn" id="wazeBtn" href="#" target="_blank" rel="noopener">Vérifier dans Waze</a>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const toMin = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
+const fmt = m => { m = Math.round(m); m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+const DAYS = ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+const dayLabel = iso => { const d = new Date(iso+'T12:00:00'); return { wd: DAYS[(d.getDay()+6)%7], dm: d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}) }; };
+
+let DATA = null, sel = 0;
+const state = { arr: store.get('arr', 510), prep: store.get('prep', 40), margin: store.get('margin', 5) };
+
+/* Coeur du calcul : dernière heure de départ qui arrive à temps (interpolation entre créneaux) */
+function plan(slots, arrival, margin){
+  const pts = slots.map(s => ({ d: toMin(s.dep), dur: s.min, a: toMin(s.dep) + s.min })).sort((x,y)=>x.d-y.d);
+  const lim = arrival - margin;
+  let i = -1;
+  for (let k = 0; k < pts.length; k++) if (pts[k].a <= lim) i = k;
+  if (i < 0) return { tooEarly: true, pts };
+  let dep = pts[i].d, dur = pts[i].dur;
+  const n = pts[i+1];
+  if (n && n.a > lim && n.a !== pts[i].a){
+    const f = (lim - pts[i].a) / (n.a - pts[i].a);
+    dep = pts[i].d + f * (n.d - pts[i].d);
+    dur = pts[i].dur + f * (n.dur - pts[i].dur);
+  }
+  dep = Math.floor(dep);
+  return { dep, dur, arrive: dep + dur, pts, lastSlot: i === pts.length - 1 };
+}
+
+function render(){
+  if (!DATA) return;
+  const day = DATA.days[sel];
+  $('arrOut').textContent = fmt(state.arr);
+  $('arr').value = state.arr;
+  document.querySelectorAll('#quick button').forEach(b => b.classList.toggle('on', +b.dataset.v === state.arr));
+  document.querySelectorAll('.chip').forEach((c,k) => c.classList.toggle('on', k === sel));
+
+  const p = plan(day.slots, state.arr, state.margin);
+  if (p.tooEarly){
+    $('dep').textContent = '< ' + day.slots[0].dep; $('wake').textContent = fmt(toMin(day.slots[0].dep) - state.prep);
+    $('summary').innerHTML = '<span class="warn">Même en partant au premier créneau ('+day.slots[0].dep+'), Waze prévoit une arrivée après '+fmt(state.arr - state.margin)+'.</span>';
+  } else {
+    $('dep').textContent = fmt(p.dep);
+    $('wake').textContent = fmt(p.dep - state.prep);
+    $('summary').innerHTML = 'Trajet prévu <b>'+Math.round(p.dur)+' min</b>, arrivée vers <b>'+fmt(p.arrive)+'</b>'
+      + (state.margin ? ' (marge '+state.margin+' min incluse)' : '') + '. Lever '+state.prep+' min avant le départ.'
+      + (p.lastSlot ? '<br><span class="warn">Dernier créneau mesuré : '+day.slots[day.slots.length-1].dep+'.</span>' : '');
+  }
+  // Créneau le plus fluide pour arriver dans la fenêtre 7:30-9:00
+  const inWin = p.pts.filter(x => x.a >= 450 && x.a <= 540);
+  if (inWin.length){
+    const b = inWin.reduce((m,x) => x.dur < m.dur ? x : m);
+    $('best').innerHTML = 'Créneau le plus fluide entre 7:30 et 9:00 : départ <b>'+fmt(b.d)+'</b>, arrivée '+fmt(b.a)+', <b>'+Math.round(b.dur)+' min</b> (réveil '+fmt(b.d - state.prep)+').';
+  } else $('best').textContent = '';
+
+  drawChart(p);
+  $('slots').innerHTML = p.pts.map(x => {
+    const cls = (!p.tooEarly && Math.abs(x.d - p.dep) < 10 && x.d <= p.dep) ? 'sel' : (x.a > state.arr - state.margin ? 'out' : '');
+    return '<tr class="'+cls+'"><td>'+fmt(x.d)+'</td><td>'+Math.round(x.dur)+' min</td><td>'+fmt(x.a)+'</td></tr>';
+  }).join('');
+
+  $('week').innerHTML = DATA.days.map((d,k) => {
+    const q = plan(d.slots, state.arr, state.margin), L = dayLabel(d.date);
+    const w = q.tooEarly ? '<span class="warn">trop tôt</span>' : fmt(q.dep - state.prep);
+    return '<tr'+(k===sel?' class="sel"':'')+'><td>'+L.wd.slice(0,3)+' '+L.dm+'</td><td>'+w+'</td><td>'+(q.tooEarly?'-':fmt(q.dep))+'</td><td>'+(q.tooEarly?'-':Math.round(q.dur)+' min')+'</td></tr>';
+  }).join('');
+}
+
+function drawChart(p){
+  const W=340,H=170,l=34,r=8,t=10,b=26, pts=p.pts;
+  if (!pts.length){ $('chart').innerHTML=''; return; }
+  const x0=pts[0].d, x1=pts[pts.length-1].d;
+  const ys=pts.map(q=>q.dur), y0=Math.floor((Math.min(...ys)-5)/10)*10, y1=Math.ceil((Math.max(...ys)+5)/10)*10;
+  const X=v=>l+(v-x0)/(x1-x0||1)*(W-l-r), Y=v=>H-b-(v-y0)/(y1-y0||1)*(H-t-b);
+  let s='';
+  for(let v=y0; v<=y1; v+=10) s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#263343"/><text x="'+(l-5)+'" y="'+(Y(v)+4)+'" fill="#8a9aab" font-size="10" text-anchor="end">'+v+'</text>';
+  for(let v=Math.ceil(x0/30)*30; v<=x1; v+=30) s+='<text x="'+X(v)+'" y="'+(H-8)+'" fill="#8a9aab" font-size="10" text-anchor="middle">'+fmt(v)+'</text>';
+  const path=pts.map((q,k)=>(k?'L':'M')+X(q.d).toFixed(1)+','+Y(q.dur).toFixed(1)).join('');
+  s+='<path d="'+path+' L'+X(x1)+','+(H-b)+' L'+X(x0)+','+(H-b)+'Z" fill="#33ccff" opacity=".12"/>';
+  s+='<path d="'+path+'" fill="none" stroke="#33ccff" stroke-width="2.2" stroke-linejoin="round"/>';
+  if(!p.tooEarly && p.dep>=x0 && p.dep<=x1){
+    s+='<line x1="'+X(p.dep)+'" x2="'+X(p.dep)+'" y1="'+t+'" y2="'+(H-b)+'" stroke="#5be38a" stroke-dasharray="3 3"/>';
+    s+='<circle cx="'+X(p.dep)+'" cy="'+Y(p.dur)+'" r="5" fill="#5be38a"/>';
+  }
+  s+='<text x="'+l+'" y="'+(t-1)+'" fill="#8a9aab" font-size="9">min</text>';
+  $('chart').innerHTML=s;
+}
+
+function buildDays(){
+  $('days').innerHTML = DATA.days.map((d,k) => { const L = dayLabel(d.date); return '<button class="chip" data-k="'+k+'">'+L.wd+'<small>'+L.dm+'</small></button>'; }).join('');
+  $('days').onclick = e => { const c = e.target.closest('.chip'); if (c){ sel = +c.dataset.k; render(); } };
+}
+
+async function load(){
+  try{
+    const r = await fetch('data/predictions.json?t=' + Date.now(), { cache: 'no-store' });
+    DATA = await r.json();
+  }catch(e){
+    $('summary').innerHTML = '<span class="warn">Impossible de charger data/predictions.json.</span>'; return;
+  }
+  const today = new Date(); today.setHours(0,0,0,0);
+  DATA.days = DATA.days.filter(d => new Date(d.date+'T12:00:00') >= today && d.slots.length);
+  if (!DATA.days.length){ $('summary').innerHTML = '<span class="warn">Pas de prévision à venir. Lance le robot GitHub (Actions, Run workflow).</span>'; return; }
+  // Après 9h, on propose le jour suivant par défaut
+  const now = new Date(), todayIso = now.toLocaleDateString('sv-SE');
+  sel = (DATA.days[0].date === todayIso && now.getHours()*60+now.getMinutes() > 540 && DATA.days.length > 1) ? 1 : 0;
+  buildDays();
+  const gen = new Date(DATA.generated_at);
+  $('foot').innerHTML = (DATA.source === 'demo' ? '<span class="badge">DONNÉES DE DÉMONSTRATION</span><br>' : '')
+    + (DATA.source === 'demo' ? 'Exemple fictif généré le ' : 'Prévisions Waze du ') + gen.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  if (DATA.destination && DATA.destination.lat)
+    $('wazeBtn').href = 'https://www.waze.com/ul?ll=' + DATA.destination.lat + ',' + DATA.destination.lon + '&navigate=yes';
+  render();
+}
+
+$('arr').oninput = e => { state.arr = +e.target.value; store.set('arr', state.arr); render(); };
+$('quick').onclick = e => { const b = e.target.closest('button'); if (b){ state.arr = +b.dataset.v; store.set('arr', state.arr); render(); } };
+$('prep').value = state.prep; $('margin').value = state.margin;
+$('prep').oninput = e => { state.prep = Math.max(0, +e.target.value || 0); store.set('prep', state.prep); render(); };
+$('margin').oninput = e => { state.margin = Math.max(0, +e.target.value || 0); store.set('margin', state.margin); render(); };
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "origin": { "label": "Maison", "address": "4 avenue de la Marne, 92160 Antony" },
+  "destination": { "label": "Boulot", "address": "23 rue de la République, 92150 Suresnes" },
+  "timezone": "Europe/Paris",
+  "first_departure": "06:00",
+  "last_departure": "08:50",
+  "step_minutes": 10,
+  "days_ahead": 5,
+  "workdays": [0, 1, 2, 3, 4],
+  "pause_seconds": 1.5,
+  "history_keep": 30
+}
